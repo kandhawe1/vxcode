@@ -23,7 +23,7 @@ import { IAction } from '../../../../base/common/actions.js';
 import { Button } from '../../../../base/browser/ui/button/button.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { Codicon } from '../../../../base/common/codicons.js';
-import { IUpdateService, StateType } from '../../../../platform/update/common/update.js';
+import { DisablementReason, IUpdateService, StateType } from '../../../../platform/update/common/update.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { UpdateHoverWidget } from './updateHoverWidget.js';
@@ -188,6 +188,21 @@ export class AccountWidget extends ActionViewItem {
 		}
 
 		const state = this.updateService.state;
+
+		// Special case: updates are disabled because we're running as an embedded/sessions app.
+		// Show a non-interactive hint to update via VS Code instead.
+		if (state.type === StateType.Disabled && state.reason === DisablementReason.EmbeddedApp) {
+			this.updateButton.element.classList.remove('hidden');
+			this.updateButton.element.classList.add('account-widget-update-button-ready');
+			this.updateButton.enabled = false;
+			this.updateButton.label = localize('updateInVSCode', "Update from VS Code");
+			// Ensure any rich hover is not shown in this non-interactive hint state.
+			this.hoverService.hideHover();
+			// Provide a simple, accurate tooltip explaining how to update.
+			this.updateButton.element.title = localize('updateInVSCodeHover', "Updates are managed by VS Code. To update, open this workspace in VS Code.");
+			return;
+		}
+
 		if (this.shouldHideUpdateButton(state.type)) {
 			this.clearUpdateButtonStyling();
 			this.updateButton.element.classList.add('hidden');
